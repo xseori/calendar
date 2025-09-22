@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>1941 Year Calendar</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--accent:#a855f7;--accent-2:#ec4899}
+    html,body{
+      height:100%;
+      margin:0;
+    }
+    body{
+      font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background: linear-gradient(135deg, #fbcfe8, #c084fc, #93c5fd);
+      background-size: cover;
+      margin:20px;
+      color:#0f172a;
+      min-height:100vh;
+    }
+    h1{text-align:center;margin-bottom:6px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:1200px;margin:12px auto}
+    .month{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 6px 18px rgba(2,6,23,0.06);opacity:0.95}
+    .month-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+    .month-title{font-weight:700}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:6px;text-align:center}
+    thead th{font-weight:600;font-size:12px;color:#0f172a;opacity:0.9}
+    tbody td{height:36px}
+    .daynum{display:inline-block;width:28px;height:28px;line-height:28px;border-radius:6px}
+    .today{outline:2px solid rgba(59,130,246,0.15)}
+    .holiday{background:linear-gradient(90deg,rgba(236,72,153,0.12),rgba(168,85,247,0.06));border-radius:6px;cursor:pointer}
+    .holiday .daynum{background:rgba(236,72,153,0.1);color:var(--accent-2);font-weight:600}
+    .muted{color:#94a3b8}
+    .legend{max-width:1200px;margin:8px auto 18px;padding:8px 12px;display:flex;gap:12px;align-items:center;background:rgba(255,255,255,0.8);border-radius:8px}
+    .legend span{display:flex;gap:6px;align-items:center}
+    .dot{width:12px;height:12px;border-radius:3px}
+    .dot.h{background:var(--accent-2)}
+    .controls{text-align:center;margin-bottom:10px;background:rgba(255,255,255,0.8);padding:6px;border-radius:8px}
+    .controls a{color:var(--accent);text-decoration:none;font-weight:600}
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,0.45);display:none;align-items:center;justify-content:center;padding:18px;z-index:1000}
+    .modal{background:var(--card);border-radius:12px;max-width:820px;width:100%;padding:14px;box-shadow:0 10px 30px rgba(2,6,23,0.2);position:relative;animation:fadeIn 0.3s ease-in-out}
+    .modal img{max-width:220px;border-radius:8px;margin-right:12px}
+    .modal-body{display:flex;gap:12px}
+    .modal h3{margin:0 0 6px}
+    .close{background:#111827;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background 0.2s}
+    .close:hover{background:#374151}
+    @media(max-width:700px){.modal-body{flex-direction:column}.modal img{width:100%;max-width:none;margin:0}}
+    @keyframes fadeIn{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:scale(1)}}
+  </style>
+</head>
+<body>
+  <h1>Calendar — Year 1941</h1>
+  <div class="controls"><em>Click a highlighted holiday for details.</em></div>
+  <div class="legend">
+    <span><span class="dot h"></span> Common regular holiday</span>
+  </div>
+  <div id="calendar" class="grid" aria-live="polite"></div>
+
+  <!-- modal -->
+  <div id="backdrop" class="modal-backdrop" role="dialog" aria-hidden="true">
+    <div class="modal" role="document">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h2 id="modal-title">Holiday</h2>
+        <button class="close" id="modal-close">Close</button>
+      </div>
+      <div class="modal-body">
+        <img id="modal-img" src="" alt="holiday image"/>
+        <div>
+          <h3 id="modal-date">Date</h3>
+          <p id="modal-desc">Description</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Holidays (common regular holidays) with working images
+    const holidays = {
+      '1941-01-01': {title:"New Year's Day", img:"https://upload.wikimedia.org/wikipedia/commons/9/9d/New_Year_Fireworks.jpg", desc:"New Year's Day — the first day of the Gregorian year."},
+      '1941-05-01': {title:"Labor Day / May Day", img:"https://upload.wikimedia.org/wikipedia/commons/5/5c/Labour_Day_parade.jpg", desc:"Labor Day or International Workers' Day, observed on May 1 in many countries."},
+      '1941-06-12': {title:"Philippine Independence Day", img:"https://upload.wikimedia.org/wikipedia/commons/8/89/Philippine_Flag_raising.jpg", desc:"Philippine Independence Day — commemorates the declaration of independence from Spain on June 12, 1898."},
+      '1941-07-04': {title:"Independence Day (USA)", img:"https://upload.wikimedia.org/wikipedia/commons/6/6e/July_4th_fireworks.jpg", desc:"Independence Day (United States) celebrated on July 4."},
+      '1941-11-01': {title:"All Saints' Day", img:"https://upload.wikimedia.org/wikipedia/commons/4/49/All_Saints_Day_cemetery.jpg", desc:"All Saints' Day — a Christian solemnity celebrated in honor of all saints on November 1."},
+      '1941-11-02': {title:"All Souls' Day", img:"https://upload.wikimedia.org/wikipedia/commons/6/6d/All_Souls_Day.jpg", desc:"All Souls' Day — a day of prayer and remembrance for the souls of those who have died, observed on November 2."},
+      '1941-11-30': {title:"Bonifacio Day", img:"https://upload.wikimedia.org/wikipedia/commons/5/55/Bonifacio_Monument.jpg", desc:"Bonifacio Day — commemorates the birthday of revolutionary leader Andrés Bonifacio on November 30."},
+      '1941-12-25': {title:"Christmas Day", img:"https://upload.wikimedia.org/wikipedia/commons/1/15/Christmas_Tree_Lights.jpg", desc:"Christmas Day — celebrated on December 25."},
+      '1941-12-30': {title:"Rizal Day", img:"https://upload.wikimedia.org/wikipedia/commons/f/f4/Luneta_Rizal_Monument.jpg", desc:"Rizal Day — commemorates the life and works of national hero José Rizal, observed on December 30."}
+    };
+
+    function buildCalendar(year){
+      const container = document.getElementById('calendar');
+      container.innerHTML='';
+      const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+      const dayNames = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+      for(let m=0;m<12;m++){
+        const card = document.createElement('section');
+        card.className='month';
+        const header = document.createElement('div'); header.className='month-header';
+        header.innerHTML = `<div class="month-title">${monthNames[m]} ${year}</div><div class="muted">Month ${m+1}</div>`;
+        card.appendChild(header);
+
+        const table = document.createElement('table');
+        const thead = document.createElement('thead');
+        const trh = document.createElement('tr');
+        trh.innerHTML = dayNames.map(d=>`<th>${d}</th>`).join('');
+        thead.appendChild(trh); table.appendChild(thead);
+        const tbody = document.createElement('tbody');
+
+        let firstDay = new Date(year, m, 1).getDay();
+        let daysInMonth = new Date(year,m+1,0).getDate();
+        let week = new Array(7).fill(0);
+        let day = 1;
+        for(let i=0;i<7;i++){
+          if(i<firstDay) week[i]=0; else {week[i]=day; day++;}
+        }
+        const weeks = [];
+        weeks.push(week.slice());
+        while(day<=daysInMonth){
+          week = new Array(7).fill(0);
+          for(let i=0;i<7 && day<=daysInMonth;i++){week[i]=day;day++;}
+          weeks.push(week.slice());
+        }
+
+        weeks.forEach(wk=>{
+          const tr = document.createElement('tr');
+          tr.innerHTML = wk.map(d=>{
+            if(d===0) return '<td class="muted">&nbsp;</td>';
+            const iso = `${year}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+            const isHoliday = holidays[iso] ? true : false;
+            let cls = '';
+            if(isHoliday) cls='holiday';
+            return `<td class="${cls}" data-date="${iso}" ${isHoliday? 'tabindex="0" role="button"':''}>
+                      <div class="daynum">${d}</div>
+                    </td>`;
+          }).join('');
+          tbody.appendChild(tr);
+        });
+
+        table.appendChild(tbody);
+        card.appendChild(table);
+        container.appendChild(card);
+      }
+
+      document.querySelectorAll('td.holiday').forEach(td=>{
+        td.addEventListener('click', ()=>openModal(td.dataset.date));
+        td.addEventListener('keypress', (e)=>{ if(e.key==='Enter' || e.key===' ') openModal(td.dataset.date); });
+      });
+    }
+
+    function openModal(iso){
+      const info = holidays[iso];
+      if(!info) return;
+      document.getElementById('modal-title').textContent = info.title;
+      document.getElementById('modal-desc').textContent = info.desc;
+      document.getElementById('modal-date').textContent = new Date(iso).toDateString();
+      document.getElementById('modal-img').src = info.img;
+      const bd = document.getElementById('backdrop'); bd.style.display='flex'; bd.setAttribute('aria-hidden','false');
+    }
+    document.getElementById('modal-close').addEventListener('click', ()=>{document.getElementById('backdrop').style.display='none';document.getElementById('backdrop').setAttribute('aria-hidden','true');});
+    document.getElementById('backdrop').addEventListener('click', (e)=>{ if(e.target.id==='backdrop'){document.getElementById('backdrop').style.display='none';document.getElementById('backdrop').setAttribute('aria-hidden','true');}});
+
+    buildCalendar(1941);
+  </script>
+</body>
+</html>
